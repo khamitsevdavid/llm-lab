@@ -1,0 +1,7 @@
+# Local research data
+papers/html/
+papers/md/
+chroma/
+/test
+
+.venv/
