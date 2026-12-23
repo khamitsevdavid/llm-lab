@@ -1,7 +1,7 @@
 # Local research data
-papers/html/
-papers/md/
+papers/
 chroma/
-/test
-
+__pycache__/
+test/
+testnotebook.ipynb
 .venv/
