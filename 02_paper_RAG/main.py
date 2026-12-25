@@ -1,9 +1,14 @@
 import argparse
-import time
-from preprocessing import preprocessing_paper
-from indexing import build_collection, index_papers
+from time import perf_counter
 
-papers = {
+from preprocessing import preprocess_paper
+from indexing import build_collection, index_chunks
+from diagnostics import (
+    LOG_PATH, log_article, log_model_info, log_run_header,
+    log_summary, monitor_memory, setup_logger,
+)
+
+PAPERS = {
     # 01. Transformer fundamentals and LLMs
     "attention_is_all_you_need": {
         "url": "https://arxiv.org/html/1706.03762v7",  # Attention is all you need (2017)
@@ -95,35 +100,79 @@ papers = {
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--rebuild-md", action="store_true", help="Rewrite md-files from saved HTML"
+        "--rebuild-md", 
+        action="store_true", 
+        help="Rebuild md-files from saved HTML",
     )
     parser.add_argument(
-        "--rebuild-chroma", action="store_true", help="Rewhite chroma collection"
+        "--rebuild-chroma", 
+        action="store_true", 
+        help="Rewhite chroma collection",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=8,
+        help="Size of batch for embeddings"
     )
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
+    if args.batch_size < 1:
+        raise ValueError("--batch-size must be >= 1")
+    
     collection = build_collection(args.rebuild_chroma)
+    logger = setup_logger()
+    log_run_header(
+        logger, args.rebuild_chroma, args.batch_size
+    )
+    run_total = 0.0
+    total_batches = 0
+    total_chunks = 0
 
-    for article_name, config in papers.items():
-        start = time.perf_counter()
+    with monitor_memory() as run_mem:
+        for article_name, config in PAPERS.items():
+            preprocess_start = perf_counter()
+            chunks = preprocess_paper(
+                article_name=article_name,
+                url=config["url"],
+                category=config["category"],
+                year=config["year"],
+                rebuild_md=args.rebuild_md,
+            )
+            preprocess_time = perf_counter() - preprocess_start
 
-        chunks = preprocessing_paper(
-            article_name=article_name,
-            url=config["url"],
-            category=config["category"],
-            year=config["year"],
-            rebuild_md=args.rebuild_md,
-        )
-        sizes = [len(c["text"]) for c in chunks]
-        small = sum(s < 200 for s in sizes)   # сколько совсем мелких
-        print(f"[{article_name}] chunks: {len(sizes)} | min: {min(sizes)} | max: {max(sizes)} | small: {small}")
+            with monitor_memory() as article_mem:
+                indexing_start = perf_counter()
+                index_chunks(
+                    collection, 
+                    chunks, 
+                    batch_size=args.batch_size
+                )
+                indexing_time = perf_counter() - indexing_start
 
-        index_papers(collection, chunks)
-        end = time.perf_counter()
-        print(round((end - start), 3), 'sec')
+            article_batches = (
+                (len(chunks) + args.batch_size - 1) // args.batch_size
+                )
+            total_chunks += len(chunks)
+            total_batches += article_batches
+            run_total += preprocess_time + indexing_time
+
+            log_article(
+                logger, 
+                article_name, chunks,
+                article_batches, preprocess_time,
+                indexing_time, article_mem
+            )
+    log_model_info(logger)
+    log_summary(
+        logger, 
+        total_chunks, total_batches,
+        run_total, run_mem
+    )
+    print(f"Log: {LOG_PATH}")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,12 @@
-# imports
 import time
 from pathlib import Path
 from typing import Any
+import re
 
 import requests # type: ignore
 from bs4 import BeautifulSoup, Comment, Tag  # type: ignore
 
-MAX_CHUNK_SIZE = 4000
+MAX_CHUNK_CHARS = 4000 #
 
 SKIP_SECTIONS = {
     "Appendix G Details of Task Phrasing and Specifications",  # GPT-3
@@ -58,19 +58,24 @@ def convert_to_markdown(html: bytes) -> str:
         result = ""
         for child in node.children:
             if isinstance(child, Tag):
-                result += walk_tree(child)
+                piece = walk_tree(child)
+                if (result.endswith("$") 
+                    and piece.startswith("$")):
+                    result += " "
+                result += piece
             elif not isinstance(child, Comment):
-                result += str(child).replace("#", "\\#")
+                result += str(child)
 
         for class_name in classes:
             if class_name in HEADING_LEVELS:
                 title = " ".join(result.split())
-                return f"\n\n{HEADING_LEVELS[class_name]} {title}\n\n"
+                return f"\n\n\x00{HEADING_LEVELS[class_name]} {title}\n\n"
 
         return result
 
     markdown = walk_tree(root)
-    
+    markdown = re.sub(r"(?m)^(?=#{1,6} )", r"\\", markdown)
+    markdown = markdown.replace("\x00", "")
     start = ("\n" + markdown).find("\n# ")
     if start != -1:
         markdown = markdown[start:]
@@ -81,19 +86,19 @@ def convert_to_markdown(html: bytes) -> str:
 
 
 def add_chunk(
-    result: list[dict[str, Any]], 
-    text: str, 
-    path: list[str], 
-    article_name: str, 
-    url: str, 
-    category: str, 
-    year: int
-    ) -> None:
+    chunks: list[dict[str, Any]],
+    text: str,
+    section_path: list[str],
+    article_name: str,
+    url: str,
+    category: str,
+    year: int,
+) -> None:
 
-    if not text or SKIP_SECTIONS.intersection(path):
+    if not text.strip() or SKIP_SECTIONS.intersection(section_path):
         return
-    idx = len(result)
-    result.append({
+    idx = len(chunks)
+    chunks.append({
         "id": f"{article_name}::{idx}",
         "text": text,
         "metadata": {
@@ -102,7 +107,7 @@ def add_chunk(
             "category": category,
             "year": year,
             "chunk_idx": idx,
-            "path": " -> ".join(path),
+            "path": " -> ".join(section_path),
         },
     })
 
@@ -110,35 +115,44 @@ def add_chunk(
 def create_chunks(
     markdown: str, article_name: str, url: str, category: str, year: int
 ) -> list[dict[str, Any]]:
-    result = []
-    chunk_path = []
-    stack = [] 
+    chunks: list[dict[str, Any]] = []
+    section_path: list[str] = [article_name]    
+    heading_stack: list[tuple[int, str]] = [(1, article_name)]
     chunk = ""
 
     for line in markdown.splitlines():
-        if not line:
+        if not line.strip():
+            if (chunk 
+                and not chunk.endswith("\n\n") 
+                and len(chunk) < MAX_CHUNK_CHARS):
+                chunk += "\n"
             continue
+        heading_marks, separator, name = line.partition(" ")
 
-        if line.startswith("#"):
-            add_chunk(result, chunk, chunk_path, article_name, url, category, year)
+        is_heading = (
+            separator == " "
+            and 1 <= len(heading_marks) <= 6
+            and all(char == "#" for char in heading_marks)
+        )
+        if is_heading:
+            add_chunk(chunks, chunk, section_path, article_name, url, category, year)
             chunk = ""
-            marks, _, name = line.partition(" ")
-            level = len(marks)
-            stack = [(lvl, title) for lvl, title in stack if lvl < level]
-            stack.append((level, name))
-            chunk_path = [title for _, title in stack]
+            level = len(heading_marks)
+            heading_stack = [(lvl, title) for lvl, title in heading_stack if lvl < level]
+            heading_stack.append((level, name.strip()))
+            section_path = [title for _, title in heading_stack]
         else:
-            if chunk and len(chunk) + len(line) > MAX_CHUNK_SIZE:
-                add_chunk(result, chunk, chunk_path, article_name, url, category, year)
+            if chunk and len(chunk) + len(line) + 1 > MAX_CHUNK_CHARS:
+                add_chunk(chunks, chunk, section_path, article_name, url, category, year)
                 chunk = ""
 
             chunk += line + "\n"
 
-    add_chunk(result, chunk, chunk_path, article_name, url, category, year)
-    return result
+    add_chunk(chunks, chunk, section_path, article_name, url, category, year)
+    return chunks
 
 
-def preprocessing_paper(
+def preprocess_paper(
     article_name: str, url: str, category: str, year: int, rebuild_md: bool = False
 ) -> list[dict[str, Any]]:
 
