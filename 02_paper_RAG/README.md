@@ -1,71 +1,51 @@
 # Paper RAG
 
-Локальный RAG по научным статьям про LLM: задаёшь вопрос и получаешь ответ с цитатой и названием раздела. Если ответа в статье нет, бот должен честно об этом сказать.
+Локальный поиск по 16 статьям об LLM, reasoning и retrieval.
+Сейчас готов retrieval, генерация ответов с цитатами в планах.
 
-**Статус:** готовы загрузка, разбор и индексация статей. Поиск с оценкой качества и генерация ответов — следующие этапы.
+**Python 3.12 · Ollama · BGE-M3 · ChromaDB**
 
-## Как это работает
-
-```
-arXiv HTML → Markdown → чанки по разделам → эмбеддинги bge-m3 → Chroma
-```
-
-- **Разбор HTML** (BeautifulSoup + lxml): заголовки сохраняют уровни, формулы остаются в LaTeX, список литературы отбрасывается.
-- **Чанкинг:** по заголовкам; длинные разделы делятся по строкам (порог 4000 символов).
-- **Метаданные чанка:** статья, ссылка, категория, год, номер и путь раздела.
-- **Индекс:** Chroma на диске, косинусная метрика.
-- **Всё локально:** Ollama, без платных API.
-
-## Корпус
-
-16 статей, 795 чанков:
-
-| Тема | Статьи |
-|---|---|
-| Основы трансформеров и LLM | Attention Is All You Need, GPT-3, Chinchilla |
-| Рассуждения и следование инструкциям | Chain-of-Thought, InstructGPT, ReAct |
-| RAG и поиск | RAG (Lewis et al.), BGE-M3, Lost in the Middle, RAG Survey |
-| Внимание и инференс | FlashAttention, GQA, PagedAttention / vLLM |
-| Reasoning и рекуррентные архитектуры | DeepSeek-R1, Recurrent Depth, KV Replay |
+`arXiv HTML → Markdown (с LaTeX) → чанки по разделам → BGE-M3 → ChromaDB`
 
 ## Запуск
 
-Нужны Python 3 и [Ollama](https://ollama.com).
+Нужен запущенный [Ollama](https://ollama.com).
 
 ```bash
+git clone https://github.com/khamitsevdavid/llm-lab.git
+cd llm-lab/02_paper_RAG
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -e .
 ollama pull bge-m3
-pip install requests beautifulsoup4 lxml chromadb
-python main.py
+
+python main.py                # скачивание статей и индексация
+python evaluation/eval.py     # оценка поиска
 ```
 
-| Флаг | Что делает |
-|---|---|
-| `--rebuild-md` | пересобрать Markdown из сохранённого HTML |
-| `--rebuild-chroma` | удалить коллекцию и построить заново |
+После изменений в разборе или чанкинге:
+`python main.py --rebuild-md --rebuild-chroma`
 
-После изменения разбора или чанкинга запускай с обоими флагами, иначе в индексе могут остаться старые чанки.
+## Качество поиска
 
-Первый запуск скачивает статьи (с паузой между запросами). Индексация всего корпуса заняла около 4 минут.
+| Hit Rate | EN | RU |
+|---|---:|---:|
+| @1 | 0.73 | 0.53 |
+| @5 | 1.00 | 0.93 |
 
-## Структура
+15 вопросов, 793 чанка. Попадание: нужная статья и нужный раздел.
+[Подробности](evaluation/RESULTS.md)
 
-```
-main.py           список статей и запуск пайплайна
-preprocessing.py  загрузка, HTML → Markdown, чанки
-indexing.py       эмбеддинги и Chroma
-```
+<details>
+<summary>16 статей корпуса</summary>
 
-## Ограничения
+- **Основы:** [Attention Is All You Need](https://arxiv.org/abs/1706.03762), [GPT-3](https://arxiv.org/abs/2005.14165), [Chinchilla](https://arxiv.org/abs/2203.15556)
+- **Reasoning:** [Chain-of-Thought](https://arxiv.org/abs/2201.11903), [InstructGPT](https://arxiv.org/abs/2203.02155), [ReAct](https://arxiv.org/abs/2210.03629)
+- **RAG:** [RAG](https://arxiv.org/abs/2005.11401), [BGE-M3](https://arxiv.org/abs/2402.03216), [Lost in the Middle](https://arxiv.org/abs/2307.03172), [RAG Survey](https://arxiv.org/abs/2407.13193)
+- **Inference:** [FlashAttention](https://arxiv.org/abs/2205.14135), [GQA](https://arxiv.org/abs/2305.13245), [PagedAttention](https://arxiv.org/abs/2309.06180)
+- **Новые архитектуры:** [DeepSeek-R1](https://arxiv.org/abs/2501.12948), [Recurrent Depth](https://arxiv.org/abs/2502.05171), [KV Replay](https://arxiv.org/abs/2611.19446)
 
-- Таблицы превращаются в плоский текст.
-- Часть чанков очень короткие (меньше 200 символов: 31 из 795).
-- Отдельные приложения с образцами и промптами пропускаются.
+</details>
 
-## Планы
+## Roadmap
 
-1. Набор вопросов и recall@k
-2. Ответ с цитатой и оценка ответов
-3. BM25, гибридный поиск, reranker
-4. PDF и docx
-5. LangGraph: переписывание вопроса и повторный поиск
-6. FastAPI, Docker, логи
+BM25, hybrid search, reranking → ответы с цитатами → оценка ответов → LangGraph → API и Docker
