@@ -5,6 +5,8 @@ import requests
 
 from chromadb import Collection
 
+from ..paths import CHROMA_DIR
+
 OLLAMA = "http://localhost:11434/api/embed"
 BGE = "bge-m3:latest"
 NOMIC = "nomic-embed-text:latest"
@@ -38,7 +40,7 @@ def get_embeddings(texts: list[str], embed_model: str = BGE) -> list[list[float]
 
 
 def build_collection(rebuild_chroma: bool) -> Collection:
-    client = chromadb.PersistentClient(path='chroma')
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
     if rebuild_chroma:
         print("Rebuilding collection...")
         collection_names = {

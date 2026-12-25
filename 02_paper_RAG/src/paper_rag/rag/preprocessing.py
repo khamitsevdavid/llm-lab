@@ -6,6 +6,8 @@ import re
 import requests # type: ignore
 from bs4 import BeautifulSoup, Comment, Tag  # type: ignore
 
+from ..paths import HTML_DIR, MD_DIR
+
 MAX_CHUNK_CHARS = 4000 #
 
 SKIP_SECTIONS = {
@@ -156,7 +158,7 @@ def preprocess_paper(
     article_name: str, url: str, category: str, year: int, rebuild_md: bool = False
 ) -> list[dict[str, Any]]:
 
-    html_path = Path("papers/html") / f"{article_name}.html"
+    html_path = HTML_DIR / f"{article_name}.html"
     if html_path.exists():
         html = html_path.read_bytes()
     else:
@@ -164,7 +166,7 @@ def preprocess_paper(
         html = fetch_html(url)
         html_path.write_bytes(html)
 
-    md_path = Path("papers/md") / f"{article_name}.md"
+    md_path = MD_DIR / f"{article_name}.md"
     if md_path.exists() and not rebuild_md:
         markdown = md_path.read_text(encoding="UTF-8")
     else:

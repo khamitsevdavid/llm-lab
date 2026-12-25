@@ -7,7 +7,8 @@ from typing import Any, Iterator
 import psutil  # type: ignore
 import requests  # type: ignore
 
-LOG_PATH = Path("logs/diagnostics.log")
+from .paths import LOG_PATH
+
 OLLAMA_PS = "http://localhost:11434/api/ps"
 GB = 1024**3
 
@@ -17,6 +18,7 @@ def setup_logger(path: Path = LOG_PATH) -> logging.Logger:
     logger = logging.getLogger("diagnostics")
     logger.setLevel(logging.INFO)
     if not logger.handlers:
+        path.parent.mkdir(parents=True, exist_ok=True)
         handler = logging.FileHandler(path, encoding="utf-8")
         handler.setFormatter(logging.Formatter("%(asctime)s | %(message)s"))
         logger.addHandler(handler)

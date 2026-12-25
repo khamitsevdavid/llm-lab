@@ -1,7 +1,15 @@
-# Local research data
-papers/
-chroma/
+# Local data
+/papers/
+/chroma/
+/logs/
+/test/
+/testnotebook.ipynb
+
+# Python
 __pycache__/
-test/
-testnotebook.ipynb
+*.py[cod]
 .venv/
+*.egg-info/
+
+# macOS
+.DS_Store
