@@ -1,11 +1,11 @@
 # Paper RAG
 
-Локальный поиск по 16 статьям об LLM, reasoning и retrieval.
-Сейчас готов retrieval, генерация ответов с цитатами в планах.
+Локальный RAG-ассистент по 16 статьям об LLM, reasoning и retrieval.
+Отвечает на вопросы со ссылками на фрагменты (`[1]..[k]`) и отказывается через `NOT_FOUND`, если ответа в контексте нет.
 
-**Python 3.12 · Ollama · BGE-M3 · ChromaDB**
+**Python 3.12 · Ollama · BGE-M3 · ChromaDB · Qwen 2.5 7B**
 
-`arXiv HTML → Markdown (с LaTeX) → чанки по разделам → BGE-M3 → ChromaDB`
+`arXiv HTML → Markdown (с LaTeX) → чанки по разделам → BGE-M3 → ChromaDB → Qwen 2.5 7B (ответ с цитатами)`
 
 ## Запуск
 
@@ -17,23 +17,37 @@ cd llm-lab/02_paper_RAG
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e .
 ollama pull bge-m3
+ollama pull qwen2.5:7b
 
-python main.py                # скачивание статей и индексация
-python evaluation/eval.py     # оценка поиска
+python main.py                                   # скачивание статей и индексация
+python evaluation/eval_retrieval.py              # оценка поиска
+python evaluation/eval_generation.py --tag run   # оценка генерации (EN, T=0.0)
 ```
 
 После изменений в разборе или чанкинге:
 `python main.py --rebuild-md --rebuild-chroma`
 
-## Качество поиска
+## Качество
+
+**Поиск (15 вопросов, 793 чанка):**
 
 | Hit Rate | EN | RU |
 |---|---:|---:|
 | @1 | 0.73 | 0.53 |
 | @5 | 1.00 | 0.93 |
 
-15 вопросов, 793 чанка. Попадание: нужная статья и нужный раздел.
-[Подробности](evaluation/RESULTS.md)
+**Генерация (`qwen2.5:7b`, EN, `T=0.0`, `k=5`, 20 вопросов):**
+
+| Метрика | Значение |
+|---|---:|
+| Отказы на `unanswerable` | 5/5 |
+| Отказы на `answerable` | 1/15 |
+| Язык ответа | 13/13 *(было 12/28)* |
+| Валидные цитаты (`[1]..[k]`) | 12/13 |
+| Факты (`must_include`) | 11/13 |
+
+1 вопрос (`q13`) отвалился по таймауту 120 с на Mac M1 и не вошёл в три нижние метрики.
+Подробности и разбор ошибок — в [evaluation/RESULTS.md](evaluation/RESULTS.md).
 
 <details>
 <summary>16 статей корпуса</summary>
@@ -48,4 +62,4 @@ python evaluation/eval.py     # оценка поиска
 
 ## Roadmap
 
-BM25, hybrid search, reranking → ответы с цитатами → оценка ответов → LangGraph → API и Docker
+Оценка ответов (LLM-as-a-Judge) → BM25, hybrid search, reranking → LangGraph → API и Docker

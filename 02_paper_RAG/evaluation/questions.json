@@ -9,7 +9,10 @@
                 "Abstract",
                 "Machine Translation"
             ],
-            "answer_en": "28.4 BLEU, a new state of the art, over 2.0 BLEU above the previous best (including ensembles)."
+            "answer_en": "28.4 BLEU, a new state of the art, over 2.0 BLEU above the previous best (including ensembles).",
+            "must_include": [
+                "28.4"
+            ]
         },
         {
             "id": "q02",
@@ -20,7 +23,10 @@
                 "Abstract",
                 "Model and Architectures"
             ],
-            "answer_en": "175 billion parameters."
+            "answer_en": "175 billion parameters.",
+            "must_include": [
+                "175"
+            ]
         },
         {
             "id": "q03",
@@ -32,7 +38,10 @@
                 "Introduction",
                 "Optimal model scaling"
             ],
-            "answer_en": "Model size and the number of training tokens should be scaled in equal proportions."
+            "answer_en": "Model size and the number of training tokens should be scaled in equal proportions.",
+            "must_include": [
+                "equal"
+            ]
         },
         {
             "id": "q04",
@@ -42,7 +51,10 @@
             "sections": [
                 "Results"
             ],
-            "answer_en": "~100B parameters; it is an emergent ability of model scale, small models do not benefit."
+            "answer_en": "~100B parameters; it is an emergent ability of model scale, small models do not benefit.",
+            "must_include": [
+                "100"
+            ]
         },
         {
             "id": "q05",
@@ -53,7 +65,12 @@
                 "Introduction",
                 "High-level methodology"
             ],
-            "answer_en": "1) supervised fine-tuning (SFT) on labeler demonstrations; 2) reward model (RM) training on human rankings; 3) RL fine-tuning with PPO against the RM."
+            "answer_en": "1) supervised fine-tuning (SFT) on labeler demonstrations; 2) reward model (RM) training on human rankings; 3) RL fine-tuning with PPO against the RM.",
+            "must_include": [
+                "supervised",
+                "reward model",
+                "ppo"
+            ]
         },
         {
             "id": "q06",
@@ -64,7 +81,12 @@
                 "Abstract",
                 "Introduction"
             ],
-            "answer_en": "Reasoning traces (induce, track and update action plans, handle exceptions) and task-specific actions (gather information from external sources, e.g. a Wikipedia API)."
+            "answer_en": "Reasoning traces (induce, track and update action plans, handle exceptions) and task-specific actions (gather information from external sources, e.g. a Wikipedia API).",
+            "must_include": [
+                "reasoning traces",
+                "actions",
+                "external"
+            ]
         },
         {
             "id": "q07",
@@ -75,7 +97,12 @@
                 "Abstract",
                 "Introduction"
             ],
-            "answer_en": "Parametric: a pre-trained seq2seq model (BART). Non-parametric: a dense vector index of Wikipedia accessed with a pre-trained neural retriever (DPR)."
+            "answer_en": "Parametric: a pre-trained seq2seq model (BART). Non-parametric: a dense vector index of Wikipedia accessed with a pre-trained neural retriever (DPR).",
+            "must_include": [
+                "seq2seq",
+                "bart",
+                "dpr"
+            ]
         },
         {
             "id": "q08",
@@ -86,7 +113,12 @@
                 "Abstract",
                 "Hybrid Retrieval"
             ],
-            "answer_en": "Dense retrieval, sparse/lexical retrieval, and multi-vector retrieval (ColBERT-style late interaction)."
+            "answer_en": "Dense retrieval, sparse/lexical retrieval, and multi-vector retrieval (ColBERT-style late interaction).",
+            "must_include": [
+                "dense",
+                "sparse",
+                "multi-vector"
+            ]
         },
         {
             "id": "q09",
@@ -98,7 +130,13 @@
                 "Introduction",
                 "Results and Discussion"
             ],
-            "answer_en": "At the very beginning or end of the context (primacy/recency bias); a U-shaped curve, performance degrades when the relevant information is in the middle."
+            "answer_en": "At the very beginning or end of the context (primacy/recency bias); a U-shaped curve, performance degrades when the relevant information is in the middle.",
+            "must_include": [
+                "beginning",
+                "end",
+                "middle",
+                "u-shaped"
+            ]
         },
         {
             "id": "q10",
@@ -109,7 +147,12 @@
                 "Overview of Retrieval-Augmented Generation",
                 "Retrieval Fusions"
             ],
-            "answer_en": "Query-based fusion, logits-based fusion, and latent fusion."
+            "answer_en": "Query-based fusion, logits-based fusion, and latent fusion.",
+            "must_include": [
+                "query-based",
+                "logits-based",
+                "latent"
+            ]
         },
         {
             "id": "q11",
@@ -120,7 +163,11 @@
                 "Introduction",
                 "Tiling and Recomputation"
             ],
-            "answer_en": "It is IO-aware: tiling and recomputation avoid reading/writing the attention matrix to HBM; memory access, not FLOPs, is the bottleneck."
+            "answer_en": "It is IO-aware: tiling and recomputation avoid reading/writing the attention matrix to HBM; memory access, not FLOPs, is the bottleneck.",
+            "must_include": [
+                "hbm",
+                "memory access"
+            ]
         },
         {
             "id": "q12",
@@ -132,7 +179,12 @@
                 "Introduction",
                 "Grouped-query attention"
             ],
-            "answer_en": "GQA divides query heads into G groups, each of which shares a single key head and value head. GQA-1 is equivalent to MQA, while GQA-H, where H is the total number of heads, is equivalent to MHA."
+            "answer_en": "GQA divides query heads into G groups, each of which shares a single key head and value head. GQA-1 is equivalent to MQA, while GQA-H, where H is the total number of heads, is equivalent to MHA.",
+            "must_include": [
+                "group",
+                "mqa",
+                "mha"
+            ]
         },
         {
             "id": "q13",
@@ -142,7 +194,11 @@
             "sections": [
                 "3. Memory Challenges in LLM Serving"
             ],
-            "answer_en": "The KV-cache memory per token is calculated as M = 2 × hidden_size × number_of_layers × bytes_per_element. The factor 2 accounts for key and value vectors. For OPT-13B in FP16: M = 2 × 5120 × 40 × 2 = 819,200 bytes = 800 KiB (approximately 800 KB)."
+            "answer_en": "The KV-cache memory per token is calculated as M = 2 × hidden_size × number_of_layers × bytes_per_element. The factor 2 accounts for key and value vectors. For OPT-13B in FP16: M = 2 × 5120 × 40 × 2 = 819,200 bytes = 800 KiB (approximately 800 KB).",
+            "must_include": [
+                "819200",
+                "800"
+            ]
         },
         {
             "id": "q14",
@@ -152,7 +208,13 @@
             "sections": [
                 "3 DeepSeek-R1"
             ],
-            "answer_en": "1) Collect thousands of cold-start examples demonstrating conversational, human-aligned reasoning. 2) Apply RL to improve reasoning performance, conversational quality, and language consistency. 3) Perform rejection sampling and SFT using both reasoning and non-reasoning datasets to improve reasoning and writing capabilities. 4) Apply a second RL stage to improve helpfulness and harmlessness while further refining reasoning capabilities."
+            "answer_en": "1) Collect thousands of cold-start examples demonstrating conversational, human-aligned reasoning. 2) Apply RL to improve reasoning performance, conversational quality, and language consistency. 3) Perform rejection sampling and SFT using both reasoning and non-reasoning datasets to improve reasoning and writing capabilities. 4) Apply a second RL stage to improve helpfulness and harmlessness while further refining reasoning capabilities.",
+            "must_include": [
+                "cold-start",
+                "rejection sampling",
+                "sft",
+                "second"
+            ]
         },
         {
             "id": "q15",
@@ -162,7 +224,11 @@
             "sections": [
                 "Abstract"
             ],
-            "answer_en": "By iterating a recurrent block in latent space, allowing the model to unroll to arbitrary depth at test time."
+            "answer_en": "By iterating a recurrent block in latent space, allowing the model to unroll to arbitrary depth at test time.",
+            "must_include": [
+                "recurrent",
+                "latent"
+            ]
         }
     ],
     "unanswerable": [

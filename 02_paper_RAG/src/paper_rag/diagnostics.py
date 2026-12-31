@@ -2,7 +2,8 @@ import logging
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
+from collections.abc import Generator
 
 import psutil  # type: ignore
 import requests  # type: ignore
@@ -40,7 +41,9 @@ def read_memory() -> dict[str, float]:
 
 
 @contextmanager
-def monitor_memory(interval: float = 0.2) -> Iterator[dict[str, dict[str, float]]]:
+def monitor_memory(
+    interval: float = 0.2,
+) -> Generator[dict[str, dict[str, float]], None, None]:
     start = read_memory()
     stats = {"start": start, "peak": dict(start)}
     stop = threading.Event()
